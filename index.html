@@ -1,0 +1,423 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaundryPro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090909;color:#eee;font-family:Arial,sans-serif}
+header{background:#171717;padding:17px 22px;border-bottom:2px solid #d4af37;display:flex;justify-content:space-between;align-items:center}
+h1,h2,h3{color:#d4af37}
+button{background:#d4af37;color:#111;border:0;padding:12px 17px;border-radius:7px;font-weight:bold;cursor:pointer;margin:5px}
+button:hover{background:#f2ce58}
+input,select{width:100%;padding:12px;margin:8px 0;background:#252525;color:white;border:1px solid #a88a2d;border-radius:7px}
+.container{max-width:1100px;margin:auto;padding:20px}
+.card{background:#191919;border:1px solid #80691f;padding:20px;border-radius:12px;margin:15px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.big{font-size:28px;color:#d4af37;margin-top:10px;font-weight:bold}
+nav{display:flex;flex-wrap:wrap;gap:5px;margin:18px 0}
+.hidden{display:none!important}
+.login{max-width:390px;margin:75px auto;text-align:center}
+.small{color:#aaa;font-size:13px}
+table{width:100%;border-collapse:collapse;margin-top:15px}
+td,th{padding:10px;border:1px solid #555;text-align:left}
+.badge{color:#d4af37}
+@media(max-width:600px){header{padding:12px;font-size:13px}.container{padding:10px}}
+@media print{header,nav,button,.no-print{display:none!important}body{background:white;color:black}.card{border:1px solid #aaa;color:black}h1,h2,h3{color:black}}
+</style>
+</head>
+<body>
+
+<div id="loginPage" class="card login">
+<h1>LAUNDRY PRO</h1>
+<p>Multi Laundry Management System</p>
+<input id="loginId" placeholder="User ID">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<p id="loginError"></p>
+<hr>
+<p class="small">Demo Admin Login</p>
+<p>User ID: admin</p>
+<p>Password: admin123</p>
+</div>
+
+<div id="mainApp" class="hidden">
+<header>
+<h1>LAUNDRY PRO</h1>
+<div>
+<span id="currentUser" class="badge"></span>
+<button onclick="logout()">LOGOUT</button>
+</div>
+</header>
+
+<div class="container">
+
+<nav>
+<button onclick="showPage('dashboard')">Dashboard</button>
+<button id="shopsTab" onclick="showPage('shops')">Shops</button>
+<button onclick="showPage('customers')">Customers</button>
+<button onclick="showPage('billing')">Billing</button>
+<button onclick="showPage('history')">Orders</button>
+<button onclick="showPage('plans')">Subscriptions</button>
+<button onclick="showPage('reports')">Reports</button>
+</nav>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page">
+<h2>Dashboard</h2>
+<div class="grid">
+<div class="card">Total Shops<div class="big" id="totalShops">0</div></div>
+<div class="card">Customers<div class="big" id="totalCustomers">0</div></div>
+<div class="card">Orders<div class="big" id="totalOrders">0</div></div>
+<div class="card">Revenue<div class="big" id="totalRevenue">₹0</div></div>
+</div>
+<div class="card">
+<h3>Welcome to LaundryPro</h3>
+<p id="welcomeText">Manage your laundry business.</p>
+</div>
+</section>
+
+<!-- SHOPS -->
+<section id="shops" class="page hidden">
+<div class="card">
+<h2>Register New Laundry Shop</h2>
+<input id="shopName" placeholder="Laundry Shop Name">
+<input id="ownerName" placeholder="Owner Name">
+<input id="shopPhone" placeholder="10 Digit Mobile Number">
+<input id="newUser" placeholder="Create Shop User ID">
+<input id="newPass" type="password" placeholder="Create Password (minimum 6 characters)">
+<button onclick="addShop()">ADD SHOP</button>
+</div>
+<div class="card">
+<h2>Registered Shops</h2>
+<div id="shopList"></div>
+</div>
+</section>
+
+<!-- CUSTOMERS -->
+<section id="customers" class="page hidden">
+<div class="card">
+<h2>Add Customer</h2>
+<input id="customerName" placeholder="Customer Name">
+<input id="customerPhone" placeholder="Mobile Number">
+<button onclick="addCustomer()">ADD CUSTOMER</button>
+</div>
+<div class="card">
+<h2>Customer List</h2>
+<div id="customerList"></div>
+</div>
+</section>
+
+<!-- BILLING -->
+<section id="billing" class="page hidden">
+<div class="card">
+<h2>Automatic Billing Calculator</h2>
+<input id="billCustomer" placeholder="Customer Name">
+<input id="billPhone" placeholder="Customer Mobile Number">
+
+<select id="billService">
+<option value="30">Wash & Fold - ₹30 / Piece</option>
+<option value="15">Ironing - ₹15 / Piece</option>
+<option value="200">Saree Cleaning - ₹200 / Piece</option>
+<option value="60">Dry Cleaning - ₹60 / Piece</option>
+</select>
+
+<input id="billRate" type="number" min="0" placeholder="Rate per piece (₹)">
+<input id="billQty" type="number" min="1" value="1" placeholder="Quantity">
+<input id="billDiscount" type="number" min="0" value="0" placeholder="Discount (₹)">
+
+<button onclick="calculateBill()">CALCULATE</button>
+<h2 id="billTotal">Total: ₹0</h2>
+<button onclick="saveBill()">SAVE ORDER</button>
+<button onclick="printBill()">PRINT BILL / SAVE PDF</button>
+<p id="billMessage"></p>
+</div>
+</section>
+
+<!-- ORDER HISTORY -->
+<section id="history" class="page hidden">
+<div class="card">
+<h2>Order History</h2>
+<div id="orderList"></div>
+</div>
+</section>
+
+<!-- SUBSCRIPTIONS -->
+<section id="plans" class="page hidden">
+<h2>Subscription Plans</h2>
+<div class="grid">
+<div class="card">
+<h3>Free</h3><div class="big">₹0</div>
+<p>Basic Management</p>
+<button onclick="choosePlan('Free')">Select</button>
+</div>
+<div class="card">
+<h3>Basic</h3><div class="big">₹299</div>
+<p>Monthly Plan</p>
+<button onclick="choosePlan('Basic')">Select</button>
+</div>
+<div class="card">
+<h3>Premium</h3><div class="big">₹599</div>
+<p>Monthly Plan</p>
+<button onclick="choosePlan('Premium')">Select</button>
+</div>
+<div class="card">
+<h3>Business</h3><div class="big">₹999</div>
+<p>Monthly Plan</p>
+<button onclick="choosePlan('Business')">Select</button>
+</div>
+</div>
+<p id="planMessage"></p>
+<p class="small">Demo plan selection only. Online payment is not connected.</p>
+</section>
+
+<!-- REPORTS -->
+<section id="reports" class="page hidden">
+<div class="card">
+<h2>Reports & Downloads</h2>
+<button onclick="downloadCSV()">DOWNLOAD EXCEL (CSV)</button>
+<button onclick="window.print()">SAVE AS PDF / PRINT</button>
+</div>
+</section>
+
+</div>
+</div>
+
+<script>
+const getData = key => JSON.parse(localStorage.getItem(key)||"[]");
+const putData = (key,data) => localStorage.setItem(key,JSON.stringify(data));
+
+let userRole = "";
+let currentShop = null;
+let pendingBill = null;
+
+function login(){
+ const id=document.getElementById("loginId").value.trim();
+ const pass=document.getElementById("loginPass").value;
+
+ if(id==="admin" && pass==="admin123"){
+   userRole="admin";
+   currentShop=null;
+   startApp();
+   return;
+ }
+
+ const shop=getData("lpShops").find(s=>
+   s.username===id && s.password===pass
+ );
+
+ if(shop){
+   userRole="owner";
+   currentShop=shop;
+   startApp();
+ }else{
+   document.getElementById("loginError").textContent="Wrong User ID or Password!";
+ }
+}
+
+function startApp(){
+ document.getElementById("loginPage").classList.add("hidden");
+ document.getElementById("mainApp").classList.remove("hidden");
+ document.getElementById("currentUser").textContent=
+   userRole==="admin"?"SUPER ADMIN":currentShop.name;
+ document.getElementById("shopsTab").classList.toggle("hidden",userRole!=="admin");
+ document.getElementById("welcomeText").textContent=
+   userRole==="admin"?"Manage all registered laundry shops.":"Welcome "+currentShop.name;
+ showPage("dashboard");
+}
+
+function logout(){
+ userRole="";
+ currentShop=null;
+ location.reload();
+}
+
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ if(id==="shops")renderShops();
+ if(id==="customers")renderCustomers();
+ if(id==="history")renderOrders();
+ updateDashboard();
+}
+
+function shopData(key){
+ if(userRole==="admin")return getData(key);
+ return getData(key).filter(x=>x.shopId===currentShop.id);
+}
+
+function addShop(){
+ const name=document.getElementById("shopName").value.trim();
+ const owner=document.getElementById("ownerName").value.trim();
+ const phone=document.getElementById("shopPhone").value.trim();
+ const username=document.getElementById("newUser").value.trim();
+ const password=document.getElementById("newPass").value;
+
+ if(!name||!owner||!/^[0-9]{10}$/.test(phone)||!username||password.length<6){
+   alert("Please enter all details correctly. Password must be 6 characters or longer.");
+   return;
+ }
+
+ let shops=getData("lpShops");
+ if(shops.some(s=>s.username===username)){
+   alert("This User ID already exists.");
+   return;
+ }
+
+ shops.push({
+   id:"LP"+Date.now(),
+   name,owner,phone,username,password
+ });
+ putData("lpShops",shops);
+
+ ["shopName","ownerName","shopPhone","newUser","newPass"].forEach(id=>document.getElementById(id).value="");
+ renderShops();
+ updateDashboard();
+ alert("Shop added successfully!");
+}
+
+function renderShops(){
+ const list=document.getElementById("shopList");
+ list.innerHTML="";
+ getData("lpShops").forEach(s=>{
+   const div=document.createElement("div");
+   div.className="card";
+   div.textContent=s.name+" | Shop ID: "+s.id+" | Owner: "+s.owner+" | Phone: "+s.phone+" | Login ID: "+s.username;
+   list.appendChild(div);
+ });
+}
+
+function addCustomer(){
+ const name=document.getElementById("customerName").value.trim();
+ const phone=document.getElementById("customerPhone").value.trim();
+ if(!name||!/^[0-9]{10}$/.test(phone)){
+   alert("Enter customer name and valid 10 digit phone.");
+   return;
+ }
+ let a=getData("lpCustomers");
+ a.push({
+   id:Date.now(),
+   name,phone,
+   shopId:userRole==="owner"?currentShop.id:"admin"
+ });
+ putData("lpCustomers",a);
+ document.getElementById("customerName").value="";
+ document.getElementById("customerPhone").value="";
+ renderCustomers();
+ updateDashboard();
+}
+
+function renderCustomers(){
+ const list=document.getElementById("customerList");
+ list.innerHTML="";
+ shopData("lpCustomers").forEach(c=>{
+   const p=document.createElement("p");
+   p.textContent=c.name+" - "+c.phone;
+   list.appendChild(p);
+ });
+}
+
+function calculateBill(){
+ const name=document.getElementById("billCustomer").value.trim();
+ const phone=document.getElementById("billPhone").value.trim();
+ const rate=Number(document.getElementById("billRate").value||document.getElementById("billService").value);
+ const qty=Number(document.getElementById("billQty").value);
+ const discount=Number(document.getElementById("billDiscount").value);
+
+ if(!name||!/^[0-9]{10}$/.test(phone)||!Number.isInteger(qty)||qty<1||rate<0||discount<0||discount>rate*qty){
+   alert("Please enter valid billing details.");
+   return;
+ }
+
+ const total=rate*qty-discount;
+ pendingBill={
+   id:"BILL"+Date.now(),
+   customer:name,
+   phone,
+   rate,qty,discount,total,
+   shopId:userRole==="owner"?currentShop.id:"admin",
+   shopName:userRole==="owner"?currentShop.name:"LaundryPro Admin",
+   date:new Date().toLocaleString()
+ };
+ document.getElementById("billTotal").textContent="Total: ₹"+total;
+ document.getElementById("billMessage").textContent="Bill calculated. Click Save Order.";
+}
+
+function saveBill(){
+ if(!pendingBill){
+   alert("Calculate bill first.");
+   return;
+ }
+ const bills=getData("lpBills");
+ bills.push(pendingBill);
+ putData("lpBills",bills);
+ document.getElementById("billMessage").textContent="Order saved! "+pendingBill.id;
+ pendingBill=null;
+ document.getElementById("billTotal").textContent="Total: ₹0";
+ updateDashboard();
+ renderOrders();
+}
+
+function renderOrders(){
+ const list=document.getElementById("orderList");
+ list.innerHTML="";
+ shopData("lpBills").forEach(b=>{
+   const div=document.createElement("div");
+   div.className="card";
+   div.textContent=b.id+" | "+b.customer+" | ₹"+b.total+" | "+b.date;
+   list.appendChild(div);
+ });
+}
+
+function updateDashboard(){
+ document.getElementById("totalShops").textContent=getData("lpShops").length;
+ document.getElementById("totalCustomers").textContent=shopData("lpCustomers").length;
+ const bills=shopData("lpBills");
+ document.getElementById("totalOrders").textContent=bills.length;
+ document.getElementById("totalRevenue").textContent="₹"+bills.reduce((sum,b)=>sum+b.total,0);
+}
+
+function choosePlan(plan){
+ document.getElementById("planMessage").textContent=
+ "Selected plan: "+plan+". Payment setup will be added later.";
+}
+
+function printBill(){
+ if(!pendingBill){
+   alert("Calculate a bill first. Save the order if needed.");
+   return;
+ }
+ const b=pendingBill;
+ const w=window.open("","_blank");
+ if(!w){alert("Please allow popups to print the bill.");return;}
+ w.document.write(`
+ <html><head><title>LaundryPro Bill</title></head>
+ <body style="font-family:Arial;padding:30px">
+ <h1>LAUNDRY PRO</h1><h2>Customer Bill</h2>
+ <p>Bill: ${b.id}</p><p>Customer: ${b.customer}</p>
+ <p>Mobile: ${b.phone}</p><p>Quantity: ${b.qty}</p>
+ <p>Rate: ₹${b.rate}</p><p>Discount: ₹${b.discount}</p>
+ <h2>Total: ₹${b.total}</h2><p>${b.date}</p>
+ <button onclick="window.print()">Print / Save PDF</button>
+ </body></html>`);
+ w.document.close();
+}
+
+function downloadCSV(){
+ const bills=shopData("lpBills");
+ const rows=[["Bill ID","Shop","Customer","Phone","Rate","Quantity","Discount","Total","Date"]];
+ bills.forEach(b=>rows.push([b.id,b.shopName,b.customer,b.phone,b.rate,b.qty,b.discount,b.total,b.date]));
+ const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="LaundryPro-Reports.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
