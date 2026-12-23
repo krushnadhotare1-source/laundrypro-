@@ -1,0 +1,1066 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LaundryPro</title>
+<style>
+
+*{box-sizing:border-box}
+:root{--primary:#4658c8;--primary-dark:#3546ad;--ink:#20243a;--muted:#7d849b;--line:#e8ebf5;--surface:#ffffff;--page:#f4f6fc}
+body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,Arial,sans-serif}
+header{background:#fff;padding:17px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;box-shadow:0 3px 16px rgba(35,48,100,.05)}
+h1,h2,h3{color:#29356f}
+h1{letter-spacing:.5px}
+h2{font-size:23px}
+button{background:var(--primary);color:#fff;border:0;padding:12px 17px;border-radius:10px;font-weight:700;cursor:pointer;margin:5px;box-shadow:0 4px 10px rgba(70,88,200,.15);transition:.15s}
+button:hover{background:var(--primary-dark);transform:translateY(-1px)}
+input,select{width:100%;padding:13px;margin:8px 0;background:#fff;color:var(--ink);border:1px solid #dfe4f2;border-radius:10px;outline:none}
+input:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(70,88,200,.10)}
+.container{max-width:1100px;margin:auto;padding:20px}
+.card{background:var(--surface);border:1px solid var(--line);padding:20px;border-radius:18px;margin:15px 0;box-shadow:0 7px 24px rgba(36,48,105,.055)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.big{font-size:28px;color:var(--primary);margin-top:10px;font-weight:bold}
+nav{display:flex;flex-wrap:wrap;gap:5px;margin:18px 0;padding:10px;background:#fff;border:1px solid var(--line);border-radius:15px}
+nav button{margin:2px}
+.hidden{display:none!important}
+.login{max-width:390px;margin:75px auto;text-align:center}
+.small{color:var(--muted);font-size:13px;line-height:1.5}
+table{width:100%;border-collapse:collapse;margin-top:15px;background:#fff}
+td,th{padding:10px;border:1px solid var(--line);text-align:left}
+th{background:#f0f2fb;color:#35417f}
+.badge{color:var(--primary);font-weight:700}
+#qr-reader{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+#generatedQR{border-radius:12px}
+@media(max-width:600px){header{padding:12px;font-size:13px}.container{padding:10px}nav{gap:3px;padding:7px}nav button{padding:10px 12px;font-size:12px}.card{padding:15px;border-radius:15px}.login{margin:35px 12px}}
+@media print{header,nav,button,.no-print{display:none!important}body{background:white;color:black}.card{border:1px solid #aaa;color:black;box-shadow:none}h1,h2,h3{color:black}}
+
+
+#publicBookingPage label{display:block;font-weight:700;margin-top:10px;color:#29356f}
+#publicBookingPage input,#publicBookingPage select{border:1px solid #dfe3f2;border-radius:10px}
+</style>
+</head>
+<body>
+
+<div id="loginPage" class="card login">
+<h1>LAUNDRY PRO</h1>
+<p>Multi Laundry Management System</p>
+<input id="loginId" placeholder="User ID">
+<input id="loginPass" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button>
+<p id="loginError"></p>
+<hr>
+<p class="small">Demo Admin Login</p>
+<p>User ID: admin</p>
+<p>Password: admin123</p>
+</div>
+
+
+<div id="publicBookingPage" class="container hidden">
+ <div class="card" style="max-width:650px;margin:35px auto">
+  <h1>LAUNDRYPRO</h1>
+  <h2>Book Laundry Service</h2>
+  <p id="publicShopName">Place your laundry order online.</p>
+  <form id="customerBookingForm" onsubmit="submitCustomerBooking(event)">
+   <label>Your Name</label><input id="publicCustomerName" required maxlength="80" placeholder="Enter your full name">
+   <label>Mobile Number</label><input id="publicCustomerPhone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" placeholder="10 digit mobile number">
+   <label>Pickup Address</label><textarea id="publicCustomerAddress" required maxlength="300" placeholder="Enter pickup address" style="width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:10px"></textarea>
+   <label>Service</label>
+   <select id="publicService">
+    <option value="Wash & Fold">Wash & Fold</option>
+    <option value="Ironing">Ironing</option>
+    <option value="Saree Cleaning">Saree Cleaning</option>
+    <option value="Dry Cleaning">Dry Cleaning</option>
+   </select>
+   <label>Approximate Number of Pieces</label><input id="publicQty" type="number" min="1" max="500" value="1" required>
+   <label>Pickup Date</label><input id="publicPickupDate" type="date" required>
+   <label>Additional Notes (optional)</label><textarea id="publicNotes" maxlength="300" placeholder="Any special instructions" style="width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:10px"></textarea>
+   <button type="submit" style="width:100%">SUBMIT ORDER</button>
+  </form>
+  <p id="publicBookingMessage" role="status"></p>
+ </div>
+</div>
+
+<div id="mainApp" class="hidden">
+<header>
+<h1>LAUNDRY PRO</h1>
+<div>
+<span id="currentUser" class="badge"></span>
+<button onclick="logout()">LOGOUT</button>
+</div>
+</header>
+
+<div class="container">
+
+<nav>
+<button onclick="showPage('dashboard')">Dashboard</button>
+<button id="shopsTab" onclick="showPage('shops')">Shops</button>
+<button onclick="showPage('customers')">Customers</button>
+<button onclick="showPage('billing')">Billing</button>
+ <button onclick="showPage('qrscanner')">QR Scanner</button>
+<button id="bookingQrTab" onclick="showPage('bookingqr')">Customer Booking QR</button>
+<button onclick="showPage('history')">Orders</button>
+<button onclick="showPage('plans')">Subscriptions</button>
+ <button onclick="showPage('offers')">Discount & Banner</button>
+ <button onclick="showPage('referrals')">Referral & Commission</button>
+<button onclick="showPage('reports')">Reports</button>
+</nav>
+
+<!-- DASHBOARD -->
+<section id="dashboard" class="page">
+<h2>Dashboard</h2>
+<div class="grid">
+<div class="card">Total Shops<div class="big" id="totalShops">0</div></div>
+<div class="card">Customers<div class="big" id="totalCustomers">0</div></div>
+<div class="card">Orders<div class="big" id="totalOrders">0</div></div>
+<div class="card">Revenue<div class="big" id="totalRevenue">₹0</div></div>
+</div>
+<div class="card">
+<h3>Welcome to LaundryPro</h3>
+<p id="welcomeText">Manage your laundry business.</p>
+</div>
+</section>
+
+<!-- SHOPS -->
+<section id="shops" class="page hidden">
+<div class="card">
+<h2>Register New Laundry Shop</h2>
+<input id="shopName" placeholder="Laundry Shop Name">
+<input id="ownerName" placeholder="Owner Name">
+<input id="shopPhone" placeholder="10 Digit Mobile Number">
+<input id="newUser" placeholder="Create Shop User ID">
+<input id="newPass" type="password" placeholder="Create Password (minimum 6 characters)">
+ <input id="referralInput" placeholder="Referral Code (optional)">
+<button onclick="addShop()">ADD SHOP</button>
+</div>
+<div class="card">
+<h2>Registered Shops</h2>
+<div id="shopList"></div>
+</div>
+</section>
+
+<!-- CUSTOMERS -->
+<section id="customers" class="page hidden">
+<div class="card">
+<h2>Add Customer</h2>
+<input id="customerName" placeholder="Customer Name">
+<input id="customerPhone" placeholder="Mobile Number">
+<button onclick="addCustomer()">ADD CUSTOMER</button>
+</div>
+<div class="card">
+<h2>Customer List</h2>
+<div id="customerList"></div>
+</div>
+</section>
+
+<!-- BILLING -->
+<section id="billing" class="page hidden">
+<div class="card">
+<h2>Automatic Billing Calculator</h2>
+<input id="billCustomer" placeholder="Customer Name">
+<input id="billPhone" placeholder="Customer Mobile Number">
+
+<select id="billService">
+<option value="30">Wash & Fold - ₹30 / Piece</option>
+<option value="15">Ironing - ₹15 / Piece</option>
+<option value="200">Saree Cleaning - ₹200 / Piece</option>
+<option value="60">Dry Cleaning - ₹60 / Piece</option>
+</select>
+
+<input id="billRate" type="number" min="0" placeholder="Rate per piece (₹)">
+<input id="billQty" type="number" min="1" value="1" placeholder="Quantity">
+<input id="billDiscount" type="number" min="0" value="0" placeholder="Discount (₹)">
+ <input id="billCoupon" placeholder="Offer Code (optional)">
+ <button onclick="applyOfferToBill()">APPLY OFFER</button>
+
+<button onclick="calculateBill()">CALCULATE</button>
+<h2 id="billTotal">Total: ₹0</h2>
+<button onclick="saveBill()">SAVE ORDER</button>
+<button onclick="printBill()">PRINT BILL / SAVE PDF</button>
+<p id="billMessage"></p>
+</div>
+</section>
+
+<!-- QR SCANNER -->
+<section id="qrscanner" class="page hidden">
+ <div class="card">
+  <h2>QR Clothes Scanner</h2>
+  <p class="small">Use your laptop or mobile camera to scan one QR code per garment. Internet connection is required to load the scanner library.</p>
+  <input id="scanCustomer" placeholder="Customer name (optional)">
+  <div class="grid">
+   <button onclick="startQRScanner()">START CAMERA / SCAN</button>
+   <button onclick="stopQRScanner()">STOP CAMERA</button>
+   <button onclick="clearScans()">CLEAR COUNT</button>
+  </div>
+  <div id="qr-reader" style="width:100%;max-width:520px;margin:15px auto;background:#222"></div>
+  <h2>Scanned Clothes: <span id="scanCount">0</span></h2>
+  <p id="scanMessage" class="small">Camera is stopped.</p>
+  <div id="scanList"></div>
+  <button onclick="useScanCount()">USE COUNT IN BILLING</button>
+ </div>
+ <div class="card">
+  <h3>Create QR Code for a Garment</h3>
+  <p class="small">Enter a unique garment ID (example: SKL-0001). Print or attach this QR code to one garment. Scan it only once per order.</p>
+  <input id="garmentCode" placeholder="Unique Garment ID e.g. SKL-0001">
+  <button onclick="makeGarmentQR()">GENERATE QR CODE</button>
+  <div id="generatedQR" style="background:white;padding:12px;display:inline-block;margin-top:12px"></div>
+ </div>
+</section>
+
+
+<!-- CUSTOMER ORDER BOOKING QR -->
+<section id="bookingqr" class="page hidden">
+ <div class="card">
+  <h2>Customer Order Booking QR</h2>
+  <p>Generate a QR code for customers. They can scan it to open this shop's booking form.</p>
+  <div id="bookingShopChooser" class="hidden">
+   <label>Select Laundry Shop</label>
+   <select id="bookingShopSelect"></select>
+  </div>
+  <button onclick="generateCustomerBookingQR()">GENERATE CUSTOMER QR</button>
+  <div id="customerBookingQR" style="background:white;padding:14px;display:inline-block;margin:12px 0"></div>
+  <p id="bookingQrLink" class="small"></p>
+  <button onclick="copyCustomerBookingLink()">COPY BOOKING LINK</button>
+  <p class="small">Important: this is a prototype QR. Customer submissions are stored in that customer's browser only. To deliver orders to the shop dashboard across different phones, LaundryPro needs a shared online database/backend.</p>
+ </div>
+</section>
+
+<!-- ORDER HISTORY -->
+<section id="history" class="page hidden">
+<div class="card">
+<h2>Order History</h2>
+<div id="orderList"></div>
+</div>
+</section>
+
+<!-- SUBSCRIPTIONS -->
+<section id="plans" class="page hidden">
+<h2>Subscription Plans</h2>
+<div class="grid">
+<div class="card">
+<h3>Free</h3><div class="big">₹0</div>
+<p>Basic Management</p>
+<button onclick="choosePlan('Free')">Select</button>
+</div>
+<div class="card">
+<h3>Basic</h3><div class="big">₹299</div>
+<p>Monthly Plan</p>
+<button onclick="choosePlan('Basic')">Select</button>
+</div>
+<div class="card">
+<h3>Premium</h3><div class="big">₹599</div>
+<p>Monthly Plan</p>
+<button onclick="choosePlan('Premium')">Select</button>
+</div>
+<div class="card">
+<h3>Business</h3><div class="big">₹999</div>
+<p>Monthly Plan</p>
+<button onclick="choosePlan('Business')">Select</button>
+</div>
+</div>
+<p id="planMessage"></p>
+<p class="small">Demo plan selection only. Online payment is not connected.</p>
+</section>
+
+<!-- DISCOUNT & BANNER -->
+<section id="offers" class="page hidden">
+ <div class="card">
+  <h2>Discount & Banner Maker</h2>
+  <p class="small">Shop owners can create offers for their own shop. Super Admin can create platform-wide offers.</p>
+  <input id="offerTitle" placeholder="Offer title (e.g. Weekend Laundry Sale)">
+  <input id="offerCode" placeholder="Coupon code (e.g. SAVE20)">
+  <div class="grid">
+   <input id="offerPercent" type="number" min="1" max="90" placeholder="Discount % (1-90)">
+   <input id="offerExpiry" type="date">
+  </div>
+  <input id="offerMessage" placeholder="Banner message (e.g. Fresh clothes, special savings!)">
+  <button onclick="createOffer()">CREATE OFFER & BANNER</button>
+ </div>
+ <div class="card">
+  <h3>Banner Preview</h3>
+  <div id="offerPreview" style="padding:24px;border-radius:16px;background:linear-gradient(120deg,#3546ad,#7183ef);color:white;text-align:center">
+   <div style="font-size:13px;letter-spacing:2px">LAUNDRYPRO OFFER</div>
+   <h2 id="bannerTitle" style="color:white;margin:10px 0">Your Offer Title</h2>
+   <div id="bannerPercent" style="font-size:38px;font-weight:800">20% OFF</div>
+   <p id="bannerMessage">Fresh clothes, special savings!</p>
+   <b id="bannerCode">CODE: SAVE20</b>
+  </div>
+ </div>
+ <div class="card">
+  <h3>Active Offers</h3>
+  <div id="offerList"></div>
+ </div>
+</section>
+
+<!-- REFERRALS -->
+<section id="referrals" class="page hidden">
+ <div class="card">
+  <h2>My Referral Program</h2>
+  <p class="small">Invite another laundry owner. Referral commission is 20% of a successfully paid subscription, after payment is verified by Super Admin.</p>
+  <h3>Your Referral Code</h3>
+  <div class="big" id="myReferralCode">ADMIN20</div>
+  <button onclick="copyReferralCode()">COPY REFERRAL CODE</button>
+  <div class="grid">
+   <div class="card">Invited Shops<div class="big" id="refShopCount">0</div></div>
+   <div class="card">Commission Earned<div class="big" id="refEarned">₹0</div></div>
+   <div class="card">Pending Commission<div class="big" id="refPending">₹0</div></div>
+  </div>
+ </div>
+ <div class="card">
+  <h3>Referral Records</h3>
+  <div id="referralList"></div>
+ </div>
+ <div class="card" id="adminCommissionCard">
+  <h3>Super Admin: Verify Subscription & Commission</h3>
+  <p class="small">Demo workflow: mark a subscription as paid only after checking the real payment outside this prototype. This does not collect UPI payments.</p>
+  <div id="adminReferralList"></div>
+ </div>
+</section>
+
+<!-- REPORTS -->
+<section id="reports" class="page hidden">
+<div class="card">
+<h2>Reports & Downloads</h2>
+<button onclick="downloadCSV()">DOWNLOAD EXCEL (CSV)</button>
+<button onclick="window.print()">SAVE AS PDF / PRINT</button>
+</div>
+</section>
+
+</div>
+</div>
+
+<script src="https://unpkg.com/html5-qrcode">
+// QR scanner: camera access requires HTTPS or localhost and user permission.
+let qrScanner = null;
+let scannedGarments = [];
+
+function startQRScanner(){
+  const message = document.getElementById("scanMessage");
+  if(typeof Html5Qrcode === "undefined"){
+    message.textContent = "Scanner library did not load. Check internet connection and refresh this page.";
+    return;
+  }
+  if(qrScanner){
+    message.textContent = "Scanner is already running.";
+    return;
+  }
+  qrScanner = new Html5Qrcode("qr-reader");
+  Html5Qrcode.getCameras().then(cameras=>{
+    if(!cameras || cameras.length===0){
+      qrScanner = null;
+      message.textContent = "No camera found. Connect a camera and allow camera permission.";
+      return;
+    }
+    const camera = cameras[cameras.length-1];
+    return qrScanner.start(
+      camera.id,
+      {fps:10, qrbox:{width:230,height:230}},
+      decodedText=>{
+        const code = String(decodedText).trim();
+        if(!code) return;
+        if(scannedGarments.some(x=>x.code===code)){
+          message.textContent = "Already scanned: " + code + " (duplicate ignored).";
+          return;
+        }
+        scannedGarments.push({code, time:new Date().toLocaleTimeString()});
+        renderScans();
+        message.textContent = "Scanned successfully: " + code;
+      },
+      ()=>{}
+    ).then(()=>{message.textContent="Camera is running. Point it at a garment QR code.";});
+  }).catch(err=>{
+    qrScanner = null;
+    message.textContent = "Camera could not start. Allow camera permission and use HTTPS or localhost. " + err;
+  });
+}
+
+function stopQRScanner(){
+  const message = document.getElementById("scanMessage");
+  if(!qrScanner){message.textContent="Camera is already stopped.";return;}
+  qrScanner.stop().then(()=>{
+    qrScanner.clear();
+    qrScanner=null;
+    message.textContent="Camera stopped.";
+  }).catch(()=>{
+    qrScanner=null;
+    message.textContent="Camera stopped.";
+  });
+}
+
+function renderScans(){
+  document.getElementById("scanCount").textContent=scannedGarments.length;
+  const list=document.getElementById("scanList");
+  list.innerHTML="";
+  scannedGarments.forEach((item,i)=>{
+    const row=document.createElement("p");
+    row.textContent=(i+1)+". "+item.code+" — "+item.time;
+    list.appendChild(row);
+  });
+}
+
+function clearScans(){
+  scannedGarments=[];
+  renderScans();
+  document.getElementById("scanMessage").textContent="Count cleared. You can scan again.";
+}
+
+function useScanCount(){
+  if(scannedGarments.length<1){
+    alert("Scan at least one garment QR code first.");
+    return;
+  }
+  document.getElementById("billQty").value=scannedGarments.length;
+  const customer=document.getElementById("scanCustomer").value.trim();
+  if(customer) document.getElementById("billCustomer").value=customer;
+  showPage("billing");
+  document.getElementById("billMessage").textContent="QR scan count added to quantity. Select service and calculate the bill.";
+}
+
+function makeGarmentQR(){
+  const code=document.getElementById("garmentCode").value.trim();
+  const target=document.getElementById("generatedQR");
+  target.innerHTML="";
+  if(!code){alert("Enter a unique garment ID first.");return;}
+  if(typeof QRCode==="undefined"){
+    alert("QR generator did not load. Check internet connection and refresh.");
+    return;
+  }
+  new QRCode(target,{text:code,width:180,height:180,correctLevel:QRCode.CorrectLevel.M});
+}
+
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js">
+// QR scanner: camera access requires HTTPS or localhost and user permission.
+let qrScanner = null;
+let scannedGarments = [];
+
+function startQRScanner(){
+  const message = document.getElementById("scanMessage");
+  if(typeof Html5Qrcode === "undefined"){
+    message.textContent = "Scanner library did not load. Check internet connection and refresh this page.";
+    return;
+  }
+  if(qrScanner){
+    message.textContent = "Scanner is already running.";
+    return;
+  }
+  qrScanner = new Html5Qrcode("qr-reader");
+  Html5Qrcode.getCameras().then(cameras=>{
+    if(!cameras || cameras.length===0){
+      qrScanner = null;
+      message.textContent = "No camera found. Connect a camera and allow camera permission.";
+      return;
+    }
+    const camera = cameras[cameras.length-1];
+    return qrScanner.start(
+      camera.id,
+      {fps:10, qrbox:{width:230,height:230}},
+      decodedText=>{
+        const code = String(decodedText).trim();
+        if(!code) return;
+        if(scannedGarments.some(x=>x.code===code)){
+          message.textContent = "Already scanned: " + code + " (duplicate ignored).";
+          return;
+        }
+        scannedGarments.push({code, time:new Date().toLocaleTimeString()});
+        renderScans();
+        message.textContent = "Scanned successfully: " + code;
+      },
+      ()=>{}
+    ).then(()=>{message.textContent="Camera is running. Point it at a garment QR code.";});
+  }).catch(err=>{
+    qrScanner = null;
+    message.textContent = "Camera could not start. Allow camera permission and use HTTPS or localhost. " + err;
+  });
+}
+
+function stopQRScanner(){
+  const message = document.getElementById("scanMessage");
+  if(!qrScanner){message.textContent="Camera is already stopped.";return;}
+  qrScanner.stop().then(()=>{
+    qrScanner.clear();
+    qrScanner=null;
+    message.textContent="Camera stopped.";
+  }).catch(()=>{
+    qrScanner=null;
+    message.textContent="Camera stopped.";
+  });
+}
+
+function renderScans(){
+  document.getElementById("scanCount").textContent=scannedGarments.length;
+  const list=document.getElementById("scanList");
+  list.innerHTML="";
+  scannedGarments.forEach((item,i)=>{
+    const row=document.createElement("p");
+    row.textContent=(i+1)+". "+item.code+" — "+item.time;
+    list.appendChild(row);
+  });
+}
+
+function clearScans(){
+  scannedGarments=[];
+  renderScans();
+  document.getElementById("scanMessage").textContent="Count cleared. You can scan again.";
+}
+
+function useScanCount(){
+  if(scannedGarments.length<1){
+    alert("Scan at least one garment QR code first.");
+    return;
+  }
+  document.getElementById("billQty").value=scannedGarments.length;
+  const customer=document.getElementById("scanCustomer").value.trim();
+  if(customer) document.getElementById("billCustomer").value=customer;
+  showPage("billing");
+  document.getElementById("billMessage").textContent="QR scan count added to quantity. Select service and calculate the bill.";
+}
+
+function makeGarmentQR(){
+  const code=document.getElementById("garmentCode").value.trim();
+  const target=document.getElementById("generatedQR");
+  target.innerHTML="";
+  if(!code){alert("Enter a unique garment ID first.");return;}
+  if(typeof QRCode==="undefined"){
+    alert("QR generator did not load. Check internet connection and refresh.");
+    return;
+  }
+  new QRCode(target,{text:code,width:180,height:180,correctLevel:QRCode.CorrectLevel.M});
+}
+
+</script>
+<script>
+const getData = key => JSON.parse(localStorage.getItem(key)||"[]");
+const putData = (key,data) => localStorage.setItem(key,JSON.stringify(data));
+
+let userRole = "";
+let currentShop = null;
+let pendingBill = null;
+
+// Customer self-booking QR prototype
+let latestCustomerBookingLink = "";
+const bookingShopById = id => getData("lpShops").find(shop => shop.id === id);
+
+function initPublicBookingMode(){
+ const params = new URLSearchParams(window.location.search);
+ const shopId = params.get("book");
+ if(!shopId) return false;
+ const shop = bookingShopById(shopId);
+ document.getElementById("loginPage").classList.add("hidden");
+ document.getElementById("mainApp").classList.add("hidden");
+ document.getElementById("publicBookingPage").classList.remove("hidden");
+ if(shop){
+   document.getElementById("publicShopName").textContent = "Booking for " + shop.name;
+   document.getElementById("customerBookingForm").dataset.shopId = shop.id;
+ }else{
+   document.getElementById("publicShopName").textContent = "This shop link is not available in this browser demo.";
+   document.getElementById("customerBookingForm").classList.add("hidden");
+ }
+ return true;
+}
+
+function generateCustomerBookingQR(){
+ let shop = currentShop;
+ if(userRole === "admin"){
+   const id = document.getElementById("bookingShopSelect").value;
+   shop = bookingShopById(id);
+ }
+ if(!shop){ alert("Please register/select a laundry shop first."); return; }
+ if(typeof QRCode === "undefined"){ alert("QR generator library did not load. Check internet and refresh."); return; }
+ const base = window.location.href.split("?")[0].split("#")[0];
+ latestCustomerBookingLink = base + "?book=" + encodeURIComponent(shop.id);
+ const target = document.getElementById("customerBookingQR");
+ target.innerHTML = "";
+ new QRCode(target,{text:latestCustomerBookingLink,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+ document.getElementById("bookingQrLink").textContent = "Shop: " + shop.name + " | " + latestCustomerBookingLink;
+}
+
+function copyCustomerBookingLink(){
+ if(!latestCustomerBookingLink){ alert("Generate the customer QR first."); return; }
+ if(navigator.clipboard && window.isSecureContext){
+   navigator.clipboard.writeText(latestCustomerBookingLink).then(()=>alert("Booking link copied."));
+ }else{
+   prompt("Copy this booking link:", latestCustomerBookingLink);
+ }
+}
+
+function submitCustomerBooking(event){
+ event.preventDefault();
+ const form = document.getElementById("customerBookingForm");
+ const shopId = form.dataset.shopId;
+ const shop = bookingShopById(shopId);
+ if(!shop){ alert("Shop details are not available in this browser demo."); return; }
+ const order = {
+   id:"WEB"+Date.now(), shopId:shop.id, shopName:shop.name,
+   customer:document.getElementById("publicCustomerName").value.trim(),
+   phone:document.getElementById("publicCustomerPhone").value.trim(),
+   address:document.getElementById("publicCustomerAddress").value.trim(),
+   service:document.getElementById("publicService").value,
+   qty:Number(document.getElementById("publicQty").value),
+   pickupDate:document.getElementById("publicPickupDate").value,
+   notes:document.getElementById("publicNotes").value.trim(),
+   status:"New Booking", createdAt:new Date().toISOString()
+ };
+ if(!/^[0-9]{10}$/.test(order.phone) || !order.customer || !order.address || !Number.isInteger(order.qty) || order.qty<1){
+   alert("Please check your details."); return;
+ }
+ const bookings = getData("lpCustomerBookings");
+ bookings.push(order);
+ putData("lpCustomerBookings",bookings);
+ document.getElementById("customerBookingMessage").textContent =
+   "Booking submitted in this demo. Booking ID: " + order.id +
+   ". Note: the shop dashboard will not receive this from another device until cloud database is connected.";
+ form.reset();
+}
+
+
+function login(){
+ const id=document.getElementById("loginId").value.trim();
+ const pass=document.getElementById("loginPass").value;
+
+ if(id==="admin" && pass==="admin123"){
+   userRole="admin";
+   currentShop=null;
+   startApp();
+   return;
+ }
+
+ const shop=getData("lpShops").find(s=>
+   s.username===id && s.password===pass
+ );
+
+ if(shop){
+   userRole="owner";
+   currentShop=shop;
+   startApp();
+ }else{
+   document.getElementById("loginError").textContent="Wrong User ID or Password!";
+ }
+}
+
+function startApp(){
+ document.getElementById("loginPage").classList.add("hidden");
+ document.getElementById("mainApp").classList.remove("hidden");
+ document.getElementById("currentUser").textContent=
+   userRole==="admin"?"SUPER ADMIN":currentShop.name;
+ document.getElementById("shopsTab").classList.toggle("hidden",userRole!=="admin");
+ document.getElementById("welcomeText").textContent=
+   userRole==="admin"?"Manage all registered laundry shops.":"Welcome "+currentShop.name;
+ showPage("dashboard");
+}
+
+function logout(){
+ userRole="";
+ currentShop=null;
+ location.reload();
+}
+
+function showPage(id){
+ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ if(id==="shops")renderShops();
+ if(id==="customers")renderCustomers();
+ if(id==="history")renderOrders();
+ if(id==="bookingqr"){
+   const chooser=document.getElementById("bookingShopChooser");
+   chooser.classList.toggle("hidden",userRole!=="admin");
+   if(userRole==="admin"){
+     const sel=document.getElementById("bookingShopSelect");
+     sel.innerHTML="";
+     getData("lpShops").forEach(shop=>{
+       const opt=document.createElement("option");
+       opt.value=shop.id; opt.textContent=shop.name; sel.appendChild(opt);
+     });
+   }
+ }
+  if(id==="offers")renderOffers();
+  if(id==="referrals")renderReferrals();
+ updateDashboard();
+}
+
+function shopData(key){
+ if(userRole==="admin")return getData(key);
+ return getData(key).filter(x=>x.shopId===currentShop.id);
+}
+
+function makeReferralCode(name){
+  const base=(name||"SHOP").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6)||"SHOP";
+  return base+String(Math.floor(1000+Math.random()*9000));
+}
+
+function addShop(){
+  const name=document.getElementById("shopName").value.trim();
+  const owner=document.getElementById("ownerName").value.trim();
+  const phone=document.getElementById("shopPhone").value.trim();
+  const username=document.getElementById("newUser").value.trim();
+  const password=document.getElementById("newPass").value;
+  const referralInput=document.getElementById("referralInput").value.trim().toUpperCase();
+
+  if(!name||!owner||!/^[0-9]{10}$/.test(phone)||!username||password.length<6){
+    alert("Please enter all details correctly. Password must be 6 characters or longer.");
+    return;
+  }
+
+  let shops=getData("lpShops");
+  if(shops.some(s=>s.username===username)){
+    alert("This User ID already exists.");
+    return;
+  }
+  const referrer=referralInput ? shops.find(s=>s.referralCode===referralInput) : null;
+  if(referralInput && !referrer){
+    alert("Referral code not found. Check the code or leave it blank.");
+    return;
+  }
+
+  const newShop={
+    id:"LP"+Date.now(),
+    name,owner,phone,username,password,
+    referralCode:makeReferralCode(name),
+    referredBy:referrer?referrer.id:null,
+    selectedPlan:"Free"
+  };
+  shops.push(newShop);
+  putData("lpShops",shops);
+  ["shopName","ownerName","shopPhone","newUser","newPass","referralInput"].forEach(id=>document.getElementById(id).value="");
+  renderShops();
+  updateDashboard();
+  alert("Shop added successfully! Referral Code: "+newShop.referralCode);
+}
+
+function renderShops(){
+ const list=document.getElementById("shopList");
+ list.innerHTML="";
+ getData("lpShops").forEach(s=>{
+   const div=document.createElement("div");
+   div.className="card";
+   div.textContent=s.name+" | Shop ID: "+s.id+" | Owner: "+s.owner+" | Phone: "+s.phone+" | Login ID: "+s.username;
+   list.appendChild(div);
+ });
+}
+
+function addCustomer(){
+ const name=document.getElementById("customerName").value.trim();
+ const phone=document.getElementById("customerPhone").value.trim();
+ if(!name||!/^[0-9]{10}$/.test(phone)){
+   alert("Enter customer name and valid 10 digit phone.");
+   return;
+ }
+ let a=getData("lpCustomers");
+ a.push({
+   id:Date.now(),
+   name,phone,
+   shopId:userRole==="owner"?currentShop.id:"admin"
+ });
+ putData("lpCustomers",a);
+ document.getElementById("customerName").value="";
+ document.getElementById("customerPhone").value="";
+ renderCustomers();
+ updateDashboard();
+}
+
+function renderCustomers(){
+ const list=document.getElementById("customerList");
+ list.innerHTML="";
+ shopData("lpCustomers").forEach(c=>{
+   const p=document.createElement("p");
+   p.textContent=c.name+" - "+c.phone;
+   list.appendChild(p);
+ });
+}
+
+function calculateBill(){
+ const name=document.getElementById("billCustomer").value.trim();
+ const phone=document.getElementById("billPhone").value.trim();
+ const rate=Number(document.getElementById("billRate").value||document.getElementById("billService").value);
+ const qty=Number(document.getElementById("billQty").value);
+ const discount=Number(document.getElementById("billDiscount").value);
+
+ if(!name||!/^[0-9]{10}$/.test(phone)||!Number.isInteger(qty)||qty<1||rate<0||discount<0||discount>rate*qty){
+   alert("Please enter valid billing details.");
+   return;
+ }
+
+ const total=rate*qty-discount;
+ pendingBill={
+   id:"BILL"+Date.now(),
+   customer:name,
+   phone,
+   rate,qty,discount,total,
+   shopId:userRole==="owner"?currentShop.id:"admin",
+   shopName:userRole==="owner"?currentShop.name:"LaundryPro Admin",
+   date:new Date().toLocaleString()
+ };
+ document.getElementById("billTotal").textContent="Total: ₹"+total;
+ document.getElementById("billMessage").textContent="Bill calculated. Click Save Order.";
+}
+
+function saveBill(){
+ if(!pendingBill){
+   alert("Calculate bill first.");
+   return;
+ }
+ const bills=getData("lpBills");
+ bills.push(pendingBill);
+ putData("lpBills",bills);
+ document.getElementById("billMessage").textContent="Order saved! "+pendingBill.id;
+ pendingBill=null;
+ document.getElementById("billTotal").textContent="Total: ₹0";
+ updateDashboard();
+ renderOrders();
+}
+
+function renderOrders(){
+ const list=document.getElementById("orderList");
+ list.innerHTML="";
+ shopData("lpBills").forEach(b=>{
+   const div=document.createElement("div");
+   div.className="card";
+   div.textContent=b.id+" | "+b.customer+" | ₹"+b.total+" | "+b.date;
+   list.appendChild(div);
+ });
+}
+
+function updateDashboard(){
+ document.getElementById("totalShops").textContent=getData("lpShops").length;
+ document.getElementById("totalCustomers").textContent=shopData("lpCustomers").length;
+ const bills=shopData("lpBills");
+ document.getElementById("totalOrders").textContent=bills.length;
+ document.getElementById("totalRevenue").textContent="₹"+bills.reduce((sum,b)=>sum+b.total,0);
+}
+
+function choosePlan(plan){
+ document.getElementById("planMessage").textContent=
+ "Selected plan: "+plan+". Payment setup will be added later.";
+}
+
+function printBill(){
+ if(!pendingBill){
+   alert("Calculate a bill first. Save the order if needed.");
+   return;
+ }
+ const b=pendingBill;
+ const w=window.open("","_blank");
+ if(!w){alert("Please allow popups to print the bill.");return;}
+ w.document.write(`
+ <html><head><title>LaundryPro Bill</title></head>
+ <body style="font-family:Arial;padding:30px">
+ <h1>LAUNDRY PRO</h1><h2>Customer Bill</h2>
+ <p>Bill: ${b.id}</p><p>Customer: ${b.customer}</p>
+ <p>Mobile: ${b.phone}</p><p>Quantity: ${b.qty}</p>
+ <p>Rate: ₹${b.rate}</p><p>Discount: ₹${b.discount}</p>
+ <h2>Total: ₹${b.total}</h2><p>${b.date}</p>
+ <button onclick="window.print()">Print / Save PDF</button>
+ </body></html>`);
+ w.document.close();
+}
+
+function commissionRecords(){return getData("lpCommissions");}
+
+function createOffer(){
+  const title=document.getElementById("offerTitle").value.trim();
+  const code=document.getElementById("offerCode").value.trim().toUpperCase();
+  const percent=Number(document.getElementById("offerPercent").value);
+  const expiry=document.getElementById("offerExpiry").value;
+  const message=document.getElementById("offerMessage").value.trim();
+  if(!title||!/^[A-Z0-9_-]{3,15}$/.test(code)||!Number.isInteger(percent)||percent<1||percent>90){
+    alert("Enter title, valid coupon code (3-15 letters/numbers), and discount 1-90%.");
+    return;
+  }
+  const offers=getData("lpOffers");
+  if(offers.some(o=>o.code===code && o.shopId===(userRole==="owner"?currentShop.id:"ALL"))){
+    alert("This offer code already exists for this shop.");
+    return;
+  }
+  offers.push({id:"OFF"+Date.now(),title,code,percent,expiry,message,shopId:userRole==="owner"?currentShop.id:"ALL",createdBy:userRole});
+  putData("lpOffers",offers);
+  document.getElementById("bannerTitle").textContent=title;
+  document.getElementById("bannerPercent").textContent=percent+"% OFF";
+  document.getElementById("bannerMessage").textContent=message||"Fresh clothes, special savings!";
+  document.getElementById("bannerCode").textContent="CODE: "+code;
+  ["offerTitle","offerCode","offerPercent","offerExpiry","offerMessage"].forEach(id=>document.getElementById(id).value="");
+  renderOffers();
+  alert("Offer created. Banner preview updated.");
+}
+
+function renderOffers(){
+  const box=document.getElementById("offerList");
+  if(!box)return;
+  box.innerHTML="";
+  const offers=getData("lpOffers").filter(o=>userRole==="admin"||o.shopId===currentShop.id||o.shopId==="ALL");
+  offers.forEach(o=>{
+    const div=document.createElement("div");div.className="card";
+    div.textContent=o.title+" | "+o.percent+"% OFF | Code: "+o.code+" | "+(o.expiry||"No expiry")+" | "+(o.shopId==="ALL"?"All shops":"Shop offer");
+    box.appendChild(div);
+  });
+}
+
+function applyOfferToBill(){
+  const code=document.getElementById("billCoupon").value.trim().toUpperCase();
+  const offers=getData("lpOffers");
+  const offer=offers.find(o=>o.code===code&&(o.shopId==="ALL"||(userRole==="owner"&&o.shopId===currentShop.id))&&(!o.expiry||o.expiry>=new Date().toISOString().slice(0,10)));
+  if(!offer){alert("Offer code is invalid or expired.");return;}
+  const rate=Number(document.getElementById("billRate").value||document.getElementById("billService").value);
+  const qty=Number(document.getElementById("billQty").value);
+  const discount=Math.round(rate*qty*offer.percent/100);
+  document.getElementById("billDiscount").value=discount;
+  alert(offer.percent+"% offer applied. Discount: ₹"+discount+". Now click CALCULATE.");
+}
+
+function renderReferrals(){
+  const shops=getData("lpShops");
+  const commissions=commissionRecords();
+  const myCode=userRole==="owner"&&currentShop?currentShop.referralCode:"ADMIN20";
+  document.getElementById("myReferralCode").textContent=myCode||"ADMIN20";
+  const invited=userRole==="owner"&&currentShop?shops.filter(s=>s.referredBy===currentShop.id):shops.filter(s=>s.referredBy);
+  document.getElementById("refShopCount").textContent=invited.length;
+  const mine=commissions.filter(c=>userRole==="owner"&&currentShop?c.referrerShopId===currentShop.id:true);
+  document.getElementById("refEarned").textContent="₹"+mine.filter(c=>c.status==="Paid").reduce((a,c)=>a+c.amount,0);
+  document.getElementById("refPending").textContent="₹"+mine.filter(c=>c.status==="Pending").reduce((a,c)=>a+c.amount,0);
+  const list=document.getElementById("referralList");list.innerHTML="";
+  invited.forEach(s=>{const d=document.createElement("p");d.textContent=s.name+" | "+s.username+" | Plan: "+(s.selectedPlan||"Free");list.appendChild(d);});
+  const adminBox=document.getElementById("adminReferralList");adminBox.innerHTML="";
+  document.getElementById("adminCommissionCard").classList.toggle("hidden",userRole!=="admin");
+  if(userRole==="admin"){
+    shops.filter(s=>s.referredBy).forEach(s=>{
+      const referrer=shops.find(x=>x.id===s.referredBy);
+      const row=document.createElement("div");row.className="card";
+      row.textContent=s.name+" referred by "+(referrer?referrer.name:"Unknown")+" | Plan: "+(s.selectedPlan||"Free");
+      const amount=document.createElement("input");amount.type="number";amount.min="1";amount.placeholder="Verified subscription amount ₹";
+      const btn=document.createElement("button");btn.textContent="VERIFY PAID & ADD 20% COMMISSION";
+      btn.onclick=()=>{
+        const paid=Number(amount.value);
+        if(!Number.isFinite(paid)||paid<=0){alert("Enter the actual verified payment amount.");return;}
+        const records=commissionRecords();
+        if(records.some(c=>c.shopId===s.id)){alert("Commission already recorded for this shop in this demo.");return;}
+        records.push({id:"COM"+Date.now(),shopId:s.id,referrerShopId:s.referredBy,amount:Math.round(paid*0.20*100)/100,status:"Pending",paidAmount:paid,createdAt:new Date().toLocaleString()});
+        putData("lpCommissions",records);renderReferrals();
+        alert("20% commission recorded as Pending. Pay the referrer outside this demo and then update its status in a future admin payout feature.");
+      };
+      row.appendChild(amount);row.appendChild(btn);adminBox.appendChild(row);
+    });
+  }
+}
+
+function copyReferralCode(){
+  const code=document.getElementById("myReferralCode").textContent;
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(code).then(()=>alert("Referral code copied: "+code)).catch(()=>alert("Your referral code: "+code));}
+  else alert("Your referral code: "+code);
+}
+
+function downloadCSV(){
+ const bills=shopData("lpBills");
+ const rows=[["Bill ID","Shop","Customer","Phone","Rate","Quantity","Discount","Total","Date"]];
+ bills.forEach(b=>rows.push([b.id,b.shopName,b.customer,b.phone,b.rate,b.qty,b.discount,b.total,b.date]));
+ const csv=rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;
+ a.download="LaundryPro-Reports.csv";
+ a.click();
+ URL.revokeObjectURL(url);
+}
+
+// QR scanner: camera access requires HTTPS or localhost and user permission.
+let qrScanner = null;
+let scannedGarments = [];
+
+function startQRScanner(){
+  const message = document.getElementById("scanMessage");
+  if(typeof Html5Qrcode === "undefined"){
+    message.textContent = "Scanner library did not load. Check internet connection and refresh this page.";
+    return;
+  }
+  if(qrScanner){
+    message.textContent = "Scanner is already running.";
+    return;
+  }
+  qrScanner = new Html5Qrcode("qr-reader");
+  Html5Qrcode.getCameras().then(cameras=>{
+    if(!cameras || cameras.length===0){
+      qrScanner = null;
+      message.textContent = "No camera found. Connect a camera and allow camera permission.";
+      return;
+    }
+    const camera = cameras[cameras.length-1];
+    return qrScanner.start(
+      camera.id,
+      {fps:10, qrbox:{width:230,height:230}},
+      decodedText=>{
+        const code = String(decodedText).trim();
+        if(!code) return;
+        if(scannedGarments.some(x=>x.code===code)){
+          message.textContent = "Already scanned: " + code + " (duplicate ignored).";
+          return;
+        }
+        scannedGarments.push({code, time:new Date().toLocaleTimeString()});
+        renderScans();
+        message.textContent = "Scanned successfully: " + code;
+      },
+      ()=>{}
+    ).then(()=>{message.textContent="Camera is running. Point it at a garment QR code.";});
+  }).catch(err=>{
+    qrScanner = null;
+    message.textContent = "Camera could not start. Allow camera permission and use HTTPS or localhost. " + err;
+  });
+}
+
+function stopQRScanner(){
+  const message = document.getElementById("scanMessage");
+  if(!qrScanner){message.textContent="Camera is already stopped.";return;}
+  qrScanner.stop().then(()=>{
+    qrScanner.clear();
+    qrScanner=null;
+    message.textContent="Camera stopped.";
+  }).catch(()=>{
+    qrScanner=null;
+    message.textContent="Camera stopped.";
+  });
+}
+
+function renderScans(){
+  document.getElementById("scanCount").textContent=scannedGarments.length;
+  const list=document.getElementById("scanList");
+  list.innerHTML="";
+  scannedGarments.forEach((item,i)=>{
+    const row=document.createElement("p");
+    row.textContent=(i+1)+". "+item.code+" — "+item.time;
+    list.appendChild(row);
+  });
+}
+
+function clearScans(){
+  scannedGarments=[];
+  renderScans();
+  document.getElementById("scanMessage").textContent="Count cleared. You can scan again.";
+}
+
+function useScanCount(){
+  if(scannedGarments.length<1){
+    alert("Scan at least one garment QR code first.");
+    return;
+  }
+  document.getElementById("billQty").value=scannedGarments.length;
+  const customer=document.getElementById("scanCustomer").value.trim();
+  if(customer) document.getElementById("billCustomer").value=customer;
+  showPage("billing");
+  document.getElementById("billMessage").textContent="QR scan count added to quantity. Select service and calculate the bill.";
+}
+
+function makeGarmentQR(){
+  const code=document.getElementById("garmentCode").value.trim();
+  const target=document.getElementById("generatedQR");
+  target.innerHTML="";
+  if(!code){alert("Enter a unique garment ID first.");return;}
+  if(typeof QRCode==="undefined"){
+    alert("QR generator did not load. Check internet connection and refresh.");
+    return;
+  }
+  new QRCode(target,{text:code,width:180,height:180,correctLevel:QRCode.CorrectLevel.M});
+}
+
+</script>
+<script>document.addEventListener("DOMContentLoaded",initPublicBookingMode);</script>
+</body>
+</html>
